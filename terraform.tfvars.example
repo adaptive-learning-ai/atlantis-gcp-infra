@@ -1,0 +1,10 @@
+project_id = "your-gcp-project-id"
+region     = "us-central1"
+zone       = "us-central1-a"
+domain     = "atlantis.yourdomain.com"
+
+github_app_id         = "your-github-app-id"
+github_org            = "your-github-org"
+repo_allowlist        = "github.com/your-org/*"
+github_app_key        = "-----BEGIN RSA PRIVATE KEY-----\n...\n-----END RSA PRIVATE KEY-----"
+github_webhook_secret = "your-webhook-secret"
