@@ -1,6 +1,7 @@
 repos:
   - id: /.*/
     apply_requirements: [mergeable]
-    allowed_overrides: [apply_requirements, workflow]
+    # plan_requirements is required so vimi's atlantis.yaml can set plan_requirements:[undiverged] (vimi#492).
+    allowed_overrides: [apply_requirements, workflow, plan_requirements]
     allow_custom_workflows: true
     delete_source_branch_on_merge: true

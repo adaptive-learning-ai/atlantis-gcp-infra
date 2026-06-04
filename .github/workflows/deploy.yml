@@ -1,0 +1,95 @@
+name: Deploy Atlantis
+
+# Plan runs automatically on PRs for review. Apply is MANUAL only: trigger this
+# workflow via the "Run workflow" button (workflow_dispatch) and type "apply" to
+# confirm. There is intentionally no apply-on-push — this manages the live Atlantis
+# server and its state holds secrets, so applies are gated on a human.
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "apply" to run `terraform apply` against live infra'
+        required: true
+        default: ""
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: deploy-atlantis
+  cancel-in-progress: false
+
+env:
+  TF_VAR_project_id:            ${{ vars.GCP_PROJECT_ID }}
+  TF_VAR_region:                ${{ vars.GCP_REGION }}
+  TF_VAR_zone:                  ${{ vars.GCP_ZONE }}
+  TF_VAR_domain:                ${{ vars.ATLANTIS_DOMAIN }}
+  TF_VAR_github_app_id:         ${{ vars.GITHUB_APP_ID }}
+  TF_VAR_github_org:            ${{ vars.GITHUB_ORG }}
+  TF_VAR_repo_allowlist:        ${{ vars.REPO_ALLOWLIST }}
+  TF_VAR_github_app_key:        ${{ secrets.GITHUB_APP_KEY }}
+  TF_VAR_github_webhook_secret: ${{ secrets.GITHUB_WEBHOOK_SECRET }}
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "~> 1.14"
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - name: Terraform init
+        run: terraform init -input=false
+      - name: Terraform fmt check
+        run: terraform fmt -check
+      - name: Terraform validate
+        run: terraform validate
+      - name: Terraform plan
+        run: terraform plan -no-color -input=false -lock-timeout=120s 2>&1 | tee plan-output.txt
+      - name: Comment plan on PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const plan = fs.readFileSync('plan-output.txt', 'utf8');
+            const truncated = plan.length > 60000
+              ? plan.substring(0, 60000) + '\n... (truncated)'
+              : plan;
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `### Terraform Plan\n\n\`\`\`\n${truncated}\n\`\`\``
+            });
+
+  apply:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Optional extra gate: configure a GitHub Environment named "atlantis-prod"
+    # with required reviewers to force an approval before the apply runs.
+    environment: atlantis-prod
+    steps:
+      - name: Verify confirmation
+        if: ${{ github.event.inputs.confirm != 'apply' }}
+        run: |
+          echo "::error::You must type 'apply' in the confirm input to run terraform apply."
+          exit 1
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "~> 1.14"
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - name: Terraform init
+        run: terraform init -input=false
+      - name: Terraform apply
+        run: terraform apply -no-color -input=false -auto-approve -lock-timeout=120s
