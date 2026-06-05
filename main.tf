@@ -76,13 +76,19 @@ resource "google_compute_router_nat" "atlantis" {
 
 # Atlantis Module
 module "atlantis" {
-  source     = "runatlantis/atlantis/gce"
+  # Local fork of runatlantis/atlantis/gce v4.2.0. Vendored to add lifecycle.ignore_changes
+  # on the shared-LB url_map/proxy so `apply` doesn't revert out-of-band routing. See DRIFT.md.
+  source     = "./modules/atlantis-gce"
   name       = "atlantis"
   network    = google_compute_network.atlantis.name
   subnetwork = google_compute_subnetwork.atlantis.name
   region     = local.region
   zone       = local.zone
   project    = local.project_id
+
+  # Pin the COS image to the version currently deployed so plan stays clean (no implicit
+  # VM roll). Bump this deliberately to pick up patched COS releases. See DRIFT.md.
+  machine_image = "projects/cos-cloud/global/images/cos-stable-121-18867-294-68"
 
   service_account = {
     email  = google_service_account.atlantis.email
@@ -99,6 +105,10 @@ module "atlantis" {
     ATLANTIS_ATLANTIS_URL      = "https://${local.domain}"
     ATLANTIS_REPO_CONFIG_JSON  = jsonencode(yamldecode(file("${path.module}/server-atlantis.yaml")))
     ATLANTIS_WRITE_GIT_CREDS   = "true"
+
+    # Required for the `undiverged` plan/apply requirement to function (vimi#492). With the
+    # default `branch` strategy, `undiverged` is silently a no-op. See server-atlantis.yaml.
+    ATLANTIS_CHECKOUT_STRATEGY = "merge"
   }
 
   domain = local.domain
