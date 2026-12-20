@@ -34,6 +34,34 @@ env:
   TF_VAR_github_webhook_secret: ${{ secrets.GH_WEBHOOK_SECRET }}
 
 jobs:
+  # Runs the Rego tests next to each Atlantis policy, with the conftest version Atlantis ships.
+  policy-tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      CONFTEST_VERSION: "0.71.1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install conftest
+        run: |
+          curl -fsSL "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" conftest
+      - name: Test policies
+        run: |
+          "$RUNNER_TEMP/conftest" verify --policy policies --report full
+      - name: Check the gate against a sample plan
+        run: |
+          echo '{"resource_changes":[{"address":"google_secret_manager_secret.example","change":{"actions":["delete"]}}]}' > "$RUNNER_TEMP/destroy.json"
+          echo '{"resource_changes":[{"address":"google_secret_manager_secret.example","change":{"actions":["update"]}}]}' > "$RUNNER_TEMP/update.json"
+          "$RUNNER_TEMP/conftest" test "$RUNNER_TEMP/update.json" -p policies/destroy_gate --no-color
+          if "$RUNNER_TEMP/conftest" test "$RUNNER_TEMP/destroy.json" -p policies/destroy_gate --no-color; then
+            echo "::error::The destroy gate passed a plan that deletes a resource."
+            exit 1
+          fi
+
   plan:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

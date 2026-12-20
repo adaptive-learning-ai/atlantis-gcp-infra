@@ -103,8 +103,10 @@ module "atlantis" {
     ATLANTIS_GH_ORG            = var.github_org
     ATLANTIS_REPO_ALLOWLIST    = var.repo_allowlist
     ATLANTIS_ATLANTIS_URL      = "https://${local.domain}"
-    ATLANTIS_REPO_CONFIG_JSON  = jsonencode(yamldecode(file("${path.module}/server-atlantis.yaml")))
-    ATLANTIS_WRITE_GIT_CREDS   = "true"
+    ATLANTIS_REPO_CONFIG_JSON = jsonencode(yamldecode(templatefile("${path.module}/server-atlantis.yaml", {
+      destroy_gate_rego = indent(10, trimspace(file("${path.module}/policies/destroy_gate/destroy_gate.rego")))
+    })))
+    ATLANTIS_WRITE_GIT_CREDS = "true"
 
     # Required for the `undiverged` plan/apply requirement to function (vimi#492). With the
     # default `branch` strategy, `undiverged` is silently a no-op. See server-atlantis.yaml.
@@ -112,6 +114,10 @@ module "atlantis" {
 
     # Fold a PR's earlier plan comments when a new plan is posted, so the live plan is the one on screen.
     ATLANTIS_HIDE_PREV_PLAN_COMMENTS = "true"
+
+    # Run the policy sets in server-atlantis.yaml after every plan, and comment only when one fails.
+    ATLANTIS_ENABLE_POLICY_CHECKS = "true"
+    ATLANTIS_QUIET_POLICY_CHECKS  = "true"
   }
 
   domain = local.domain
