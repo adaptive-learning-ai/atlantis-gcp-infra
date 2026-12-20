@@ -109,6 +109,9 @@ module "atlantis" {
     # Required for the `undiverged` plan/apply requirement to function (vimi#492). With the
     # default `branch` strategy, `undiverged` is silently a no-op. See server-atlantis.yaml.
     ATLANTIS_CHECKOUT_STRATEGY = "merge"
+
+    # Fold a PR's earlier plan comments when a new plan is posted, so the live plan is the one on screen.
+    ATLANTIS_HIDE_PREV_PLAN_COMMENTS = "true"
   }
 
   domain = local.domain
