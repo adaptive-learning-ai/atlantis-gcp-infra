@@ -90,6 +90,10 @@ module "atlantis" {
   # VM roll). Bump this deliberately to pick up patched COS releases. See DRIFT.md.
   machine_image = "projects/cos-cloud/global/images/cos-stable-121-18867-294-68"
 
+  # Pinned: vimi's repo_locks on_apply needs v0.46.0 or later, and `latest` changes the version
+  # whenever the VM is recreated. Bump this deliberately. See DRIFT.md.
+  image = "ghcr.io/runatlantis/atlantis:v0.50.0"
+
   service_account = {
     email  = google_service_account.atlantis.email
     scopes = ["cloud-platform"]

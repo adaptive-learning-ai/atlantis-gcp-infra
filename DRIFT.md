@@ -40,5 +40,9 @@ routing — which would have broken the dashboards site and webhook delivery.
   url_map host/path rules or the proxy cert. Manage those changes deliberately.
 - **Bump the COS image manually** to pick up patched releases (update `machine_image`). Removing
   the pin reverts to "always latest cos-stable" (re-introduces periodic VM rolls).
+- **Bump the Atlantis image manually** (update `image` in `main.tf`). It is pinned to a version
+  tag because the module default is `latest`, which pulls whatever is current each time the VM is
+  recreated. vimi's `repo_locks: on_apply` needs v0.46.0 or later: earlier versions release an
+  apply's lock when the PR is planned again.
 - The local fork no longer receives upstream module updates automatically; re-vendor + re-apply
   the two lifecycle blocks + comments when you want a newer module version.
