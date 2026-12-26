@@ -32,6 +32,12 @@ routing — which would have broken the dashboards site and webhook delivery.
    (versioning + UBLA + public-access-prevention enforced, no public IAM).
 
 ## Things to remember
+- **Allow only repos that contain Terraform** (`repo_allowlist` in `variables.tf`). Atlantis clones
+  every PR of an allowed repo and keeps the clone until the PR closes. On 2026-12-26 a `*` allowlist
+  filled the 50 GB data disk and every plan failed with "no space left on device".
+- **Delete a repo's clones before removing it from the allowlist.** Atlantis ignores PR-closed events
+  from repos that are not allowed, so it never cleans up the clones it already has. They are in
+  `.atlantis/repos/<org>/<repo>` on the data disk.
 - The dashboards/webhooks objects (`atlantis-dashboards` cert, `atlantis-webhooks`,
   `streamlit-dashboards-backend` + its NEG) are intentionally **NOT managed here**. If you ever
   need Terraform to own the shared LB, the path is: extract url_map/proxy/cert out of the module
@@ -40,5 +46,9 @@ routing — which would have broken the dashboards site and webhook delivery.
   url_map host/path rules or the proxy cert. Manage those changes deliberately.
 - **Bump the COS image manually** to pick up patched releases (update `machine_image`). Removing
   the pin reverts to "always latest cos-stable" (re-introduces periodic VM rolls).
+- **Bump the Atlantis image manually** (update `image` in `main.tf`). It is pinned to a version
+  tag because the module default is `latest`, which pulls whatever is current each time the VM is
+  recreated. vimi's `repo_locks: on_apply` needs v0.46.0 or later: earlier versions release an
+  apply's lock when the PR is planned again.
 - The local fork no longer receives upstream module updates automatically; re-vendor + re-apply
   the two lifecycle blocks + comments when you want a newer module version.
