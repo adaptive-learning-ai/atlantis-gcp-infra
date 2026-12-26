@@ -109,6 +109,10 @@ module "atlantis" {
     # on each new PR outside the allowlist.
     ATLANTIS_SILENCE_ALLOWLIST_ERRORS = "true"
 
+    # Required: the v0.50.0 image has no Terraform, and Atlantis exits at startup without a default.
+    # Projects that set terraform_version in their atlantis.yaml are not affected.
+    ATLANTIS_DEFAULT_TF_VERSION = "v1.17.3"
+
     ATLANTIS_GH_APP_ID         = var.github_app_id
     ATLANTIS_GH_APP_KEY        = var.github_app_key
     ATLANTIS_GH_WEBHOOK_SECRET = var.github_webhook_secret
