@@ -90,6 +90,10 @@ module "atlantis" {
   # VM roll). Bump this deliberately to pick up patched COS releases. See DRIFT.md.
   machine_image = "projects/cos-cloud/global/images/cos-stable-121-18867-294-68"
 
+  # Pinned: vimi's repo_locks on_apply needs v0.46.0 or later, and `latest` changes the version
+  # whenever the VM is recreated. Bump this deliberately. See DRIFT.md.
+  image = "ghcr.io/runatlantis/atlantis:v0.50.0"
+
   service_account = {
     email  = google_service_account.atlantis.email
     scopes = ["cloud-platform"]
@@ -97,6 +101,14 @@ module "atlantis" {
 
   # GitHub App authentication
   env_vars = {
+    # Clone a PR only when it changes a project in the repo's atlantis.yaml. Clones stay on the
+    # data disk until the PR closes.
+    ATLANTIS_SKIP_CLONE_NO_CHANGES = "true"
+
+    # The GitHub App is installed on every repo. Without this, Atlantis comments "not allowlisted"
+    # on each new PR outside the allowlist.
+    ATLANTIS_SILENCE_ALLOWLIST_ERRORS = "true"
+
     ATLANTIS_GH_APP_ID         = var.github_app_id
     ATLANTIS_GH_APP_KEY        = var.github_app_key
     ATLANTIS_GH_WEBHOOK_SECRET = var.github_webhook_secret

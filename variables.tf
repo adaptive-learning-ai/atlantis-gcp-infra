@@ -43,7 +43,7 @@ variable "github_org" {
 }
 
 variable "repo_allowlist" {
-  description = "Repositories Atlantis can operate on"
+  description = "Repositories Atlantis can operate on, comma separated. List only repos that contain Terraform: Atlantis clones every open PR of an allowed repo. See DRIFT.md."
   type        = string
-  default     = "github.com/adaptive-learning-ai/*"
+  default     = "github.com/adaptive-learning-ai/vimi,github.com/adaptive-learning-ai/adaptive-analytics,github.com/adaptive-learning-ai/atlantis-gcp-infra"
 }

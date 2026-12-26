@@ -5,6 +5,6 @@ domain     = "atlantis.yourdomain.com"
 
 github_app_id         = "your-github-app-id"
 github_org            = "your-github-org"
-repo_allowlist        = "github.com/your-org/*"
+repo_allowlist        = "github.com/your-org/your-terraform-repo"
 github_app_key        = "-----BEGIN RSA PRIVATE KEY-----\n...\n-----END RSA PRIVATE KEY-----"
 github_webhook_secret = "your-webhook-secret"
