@@ -2,6 +2,31 @@ repos:
   - id: /.*/
     apply_requirements: [mergeable]
     # plan_requirements is required so vimi's atlantis.yaml can set plan_requirements:[undiverged] (vimi#492).
-    allowed_overrides: [apply_requirements, workflow, plan_requirements]
+    # repo_locks lets vimi's atlantis.yaml take the project lock on apply instead of on plan.
+    allowed_overrides: [apply_requirements, workflow, plan_requirements, repo_locks]
     allow_custom_workflows: true
     delete_source_branch_on_merge: true
+    # Atlantis reads policies from its own disk. This writes the destroy gate there before each
+    # command, from policies/destroy_gate/destroy_gate.rego (main.tf fills in the placeholder).
+    pre_workflow_hooks:
+      - run: |
+          set -e
+          dir=/home/atlantis/policies/destroy_gate
+          mkdir -p "$dir"
+          tmp=$(mktemp "$dir/.incoming.XXXXXX")
+          cat > "$tmp" <<'REGO'
+          ${destroy_gate_rego}
+          REGO
+          mv "$tmp" "$dir/destroy_gate.rego"
+
+# A plan that destroys or replaces a resource fails the policy check, and Atlantis refuses the
+# apply until one of these owners comments `atlantis approve_policies` on the PR.
+policies:
+  owners:
+    users:
+      - EliyaCohen
+      - adamro
+  policy_sets:
+    - name: destroy_gate
+      path: /home/atlantis/policies/destroy_gate
+      source: local
